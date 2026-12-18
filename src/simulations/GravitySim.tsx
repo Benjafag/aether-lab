@@ -4,23 +4,33 @@ import { SliderControl, SegmentedControl, ToggleControl } from '../components/Co
 
 type GravityPreset = 'solar' | 'figure8' | 'binary' | 'chaos'
 
+interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+
 interface Body {
   x: number
   y: number
+  z: number
   vx: number
   vy: number
+  vz: number
   ax: number
   ay: number
+  az: number
   mass: number
   radius: number
   color: string
   glow: string
-  trail: { x: number; y: number }[]
+  trail: Vec3[]
 }
 
 interface FlashRing {
   x: number
   y: number
+  z: number
   radius: number
   alpha: number
   color: string
@@ -42,27 +52,32 @@ function massToRadius(mass: number): number {
   return Math.max(3.5, Math.min(24, Math.cbrt(mass) * 1.45))
 }
 
+// All presets use world coordinates centered at (0, 0, 0)
 function createPresetBodies(
   preset: GravityPreset,
-  cx: number,
-  cy: number,
-  G: number
+  G: number,
+  is3D: boolean
 ): Body[] {
   const makeBody = (
     x: number,
     y: number,
+    z: number,
     vx: number,
     vy: number,
+    vz: number,
     mass: number,
     color: string,
     glow: string
   ): Body => ({
     x,
     y,
+    z,
     vx,
     vy,
+    vz,
     ax: 0,
     ay: 0,
+    az: 0,
     mass,
     radius: massToRadius(mass),
     color,
@@ -73,27 +88,28 @@ function createPresetBodies(
   if (preset === 'solar') {
     const sunMass = 1400
     const bodies: Body[] = [
-      makeBody(cx, cy, 0, 0, sunMass, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
+      makeBody(0, 0, 0, 0, 0, 0, sunMass, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
     ]
     const orbits = [
-      { r: 95, m: 14, color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.75)', angle: 0.4 },
-      { r: 160, m: 28, color: '#34d399', glow: 'rgba(52, 211, 153, 0.75)', angle: 2.3 },
-      { r: 235, m: 42, color: '#c084fc', glow: 'rgba(192, 132, 252, 0.75)', angle: 4.1 },
-      { r: 315, m: 20, color: '#fb7185', glow: 'rgba(251, 113, 133, 0.75)', angle: 5.4 },
+      { r: 95, m: 14, color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.75)', angle: 0.4, inc: 0.14 },
+      { r: 160, m: 28, color: '#34d399', glow: 'rgba(52, 211, 153, 0.75)', angle: 2.3, inc: -0.18 },
+      { r: 235, m: 42, color: '#c084fc', glow: 'rgba(192, 132, 252, 0.75)', angle: 4.1, inc: 0.24 },
+      { r: 315, m: 20, color: '#fb7185', glow: 'rgba(251, 113, 133, 0.75)', angle: 5.4, inc: -0.28 },
     ]
     for (const o of orbits) {
       const v = Math.sqrt((G * sunMass) / o.r)
-      const x = cx + Math.cos(o.angle) * o.r
-      const y = cy + Math.sin(o.angle) * o.r
-      const vx = -Math.sin(o.angle) * v
-      const vy = Math.cos(o.angle) * v
-      bodies.push(makeBody(x, y, vx, vy, o.m, o.color, o.glow))
+      const x = Math.cos(o.angle) * o.r
+      const y = Math.sin(o.angle) * o.r
+      const tilt = is3D ? o.inc : 0
+      const vx = -Math.sin(o.angle) * v * Math.cos(tilt)
+      const vy = Math.cos(o.angle) * v * Math.cos(tilt)
+      const vz = v * Math.sin(tilt)
+      bodies.push(makeBody(x, y, 0, vx, vy, vz, o.m, o.color, o.glow))
     }
     return bodies
   }
 
   if (preset === 'figure8') {
-    // Classic Chenciner & Montgomery Figure-8 3-body solution scaled to screen
     const L = Math.min(window.innerWidth, window.innerHeight) * 0.24
     const m = 320
     const vScale = Math.sqrt((G * m) / L)
@@ -105,24 +121,28 @@ function createPresetBodies(
 
     return [
       makeBody(
-        cx + x1,
-        cy + y1,
+        x1,
+        y1,
+        0,
         -vx3 * 0.5,
         -vy3 * 0.5,
+        0,
         m,
         '#00f0ff',
         'rgba(0, 240, 255, 0.8)'
       ),
       makeBody(
-        cx - x1,
-        cy - y1,
+        -x1,
+        -y1,
+        0,
         -vx3 * 0.5,
         -vy3 * 0.5,
+        0,
         m,
         '#d946ef',
         'rgba(217, 70, 239, 0.8)'
       ),
-      makeBody(cx, cy, vx3, vy3, m, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
+      makeBody(0, 0, 0, vx3, vy3, 0, m, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
     ]
   }
 
@@ -134,35 +154,61 @@ function createPresetBodies(
     const outerR2 = 310
     const vOut1 = Math.sqrt((G * (2 * mStar)) / outerR1)
     const vOut2 = Math.sqrt((G * (2 * mStar)) / outerR2)
+    const t1 = is3D ? 0.28 : 0
+    const t2 = is3D ? -0.34 : 0
 
     return [
-      makeBody(cx - sep, cy, 0, -vStar, mStar, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
-      makeBody(cx + sep, cy, 0, vStar, mStar, '#38bdf8', 'rgba(56, 189, 248, 0.85)'),
-      makeBody(cx, cy - outerR1, vOut1, 0, 22, '#34d399', 'rgba(52, 211, 153, 0.75)'),
-      makeBody(cx, cy + outerR2, -vOut2, 0, 18, '#f472b6', 'rgba(244, 114, 182, 0.75)'),
+      makeBody(-sep, 0, 0, 0, -vStar, 0, mStar, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
+      makeBody(sep, 0, 0, 0, vStar, 0, mStar, '#38bdf8', 'rgba(56, 189, 248, 0.85)'),
+      makeBody(
+        0,
+        -outerR1,
+        0,
+        vOut1 * Math.cos(t1),
+        0,
+        vOut1 * Math.sin(t1),
+        22,
+        '#34d399',
+        'rgba(52, 211, 153, 0.75)'
+      ),
+      makeBody(
+        0,
+        outerR2,
+        0,
+        -vOut2 * Math.cos(t2),
+        0,
+        vOut2 * Math.sin(t2),
+        18,
+        '#f472b6',
+        'rgba(244, 114, 182, 0.75)'
+      ),
     ]
   }
 
   // Chaos: two small clusters approaching each other
+  const zOff = is3D ? 38 : 0
   const bodies: Body[] = [
-    makeBody(cx - 170, cy - 35, 38, 12, 620, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
-    makeBody(cx + 170, cy + 35, -38, -12, 620, '#c084fc', 'rgba(192, 132, 252, 0.85)'),
+    makeBody(-170, -35, zOff, 38, 12, is3D ? -6 : 0, 620, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
+    makeBody(170, 35, -zOff, -38, -12, is3D ? 6 : 0, 620, '#c084fc', 'rgba(192, 132, 252, 0.85)'),
   ]
   for (let i = 0; i < 6; i++) {
     const side = i < 3 ? -1 : 1
     const idx = i % 3
     const angle = idx * 2.1 + (side > 0 ? 0.8 : 0)
     const r = 55 + idx * 28
-    const bx = cx + side * 170 + Math.cos(angle) * r
-    const by = cy + side * 35 + Math.sin(angle) * r
+    const bx = side * 170 + Math.cos(angle) * r
+    const by = side * 35 + Math.sin(angle) * r
+    const bz = side * -zOff + (is3D ? (idx - 1) * 18 : 0)
     const vOrb = Math.sqrt((G * 620) / r)
     const palette = BODY_COLORS[i % BODY_COLORS.length]
     bodies.push(
       makeBody(
         bx,
         by,
+        bz,
         side * -38 - Math.sin(angle) * vOrb,
         side * -12 + Math.cos(angle) * vOrb,
+        is3D ? (idx % 2 === 0 ? 18 : -18) : 0,
         18 + idx * 6,
         palette.color,
         palette.glow
@@ -175,6 +221,8 @@ function createPresetBodies(
 export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
+  const [is3D, setIs3D] = useState(false)
+  const [autoRotate3D, setAutoRotate3D] = useState(false)
   const [preset, setPreset] = useState<GravityPreset>('solar')
   const [gravityG, setGravityG] = useState(1400)
   const [timeScale, setTimeScale] = useState(1.0)
@@ -186,6 +234,8 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
   const [stats, setStats] = useState({ count: 5, totalMass: 1504 })
 
   const paramsRef = useRef({
+    is3D,
+    autoRotate3D,
     preset,
     gravityG,
     timeScale,
@@ -198,6 +248,8 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
 
   useEffect(() => {
     paramsRef.current = {
+      is3D,
+      autoRotate3D,
       preset,
       gravityG,
       timeScale,
@@ -207,7 +259,18 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
       allowMerge,
       paused,
     }
-  }, [preset, gravityG, timeScale, spawnMass, showMesh, showTrails, allowMerge, paused])
+  }, [
+    is3D,
+    autoRotate3D,
+    preset,
+    gravityG,
+    timeScale,
+    spawnMass,
+    showMesh,
+    showTrails,
+    allowMerge,
+    paused,
+  ])
 
   const actionRef = useRef<{ type: 'none' | 'preset' | 'clear'; seq: number }>({
     type: 'none',
@@ -259,19 +322,19 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
 
     let bodies: Body[] = createPresetBodies(
       paramsRef.current.preset,
-      width * 0.5,
-      height * 0.5,
-      paramsRef.current.gravityG
+      paramsRef.current.gravityG,
+      paramsRef.current.is3D
     )
     const flashes: FlashRing[] = []
 
-    const SOFTENING2 = 144 // 12^2 px softening to avoid singularity blow-ups
+    const SOFTENING2 = 144
 
     const computeAccelerations = (list: Body[], G: number) => {
       const n = list.length
       for (let i = 0; i < n; i++) {
         list[i].ax = 0
         list[i].ay = 0
+        list[i].az = 0
       }
       for (let i = 0; i < n; i++) {
         const bi = list[i]
@@ -279,65 +342,151 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           const bj = list[j]
           const dx = bj.x - bi.x
           const dy = bj.y - bi.y
-          const dist2 = dx * dx + dy * dy + SOFTENING2
+          const dz = bj.z - bi.z
+          const dist2 = dx * dx + dy * dy + dz * dz + SOFTENING2
           const invDist = 1 / Math.sqrt(dist2)
           const invDist3 = invDist * invDist * invDist
           const f = G * invDist3
           bi.ax += dx * f * bj.mass
           bi.ay += dy * f * bj.mass
+          bi.az += dz * f * bj.mass
           bj.ax -= dx * f * bi.mass
           bj.ay -= dy * f * bi.mass
+          bj.az -= dz * f * bi.mass
         }
       }
     }
 
     computeAccelerations(bodies, paramsRef.current.gravityG)
 
-    // Interactive launch drag state
+    // 3D Orbit Camera state
+    let yaw = 0.55
+    let pitch = 0.58 // ~33 deg looking down onto the orbital plane
+    const CAM_DIST = 920
+
+    const project3D = (wx: number, wy: number, wz: number) => {
+      const cx = width * 0.5
+      const cy = height * 0.5
+      const cosY = Math.cos(yaw)
+      const sinY = Math.sin(yaw)
+      const cosP = Math.cos(pitch)
+      const sinP = Math.sin(pitch)
+
+      // Rotate around vertical Z axis (yaw) in orbital plane (wx, wy)
+      const x1 = wx * cosY - wy * sinY
+      const y1 = wx * sinY + wy * cosY
+
+      // Tilt pitch so we look down onto the (x, y) plane; wz is height (up = +wz)
+      const zCam = y1 * cosP - wz * sinP
+      const yScreen = y1 * sinP + wz * cosP
+
+      const persp = CAM_DIST / Math.max(120, CAM_DIST - zCam)
+      return {
+        sx: cx + x1 * persp,
+        sy: cy - yScreen * persp,
+        persp,
+        zCam,
+      }
+    }
+
+    // Raycast screen pixel onto the z = 0 orbital plane (for Shift+drag launching in 3D)
+    const screenToOrbitalPlane = (sx: number, sy: number): { x: number; y: number } => {
+      const cx = width * 0.5
+      const cy = height * 0.5
+      if (!paramsRef.current.is3D) {
+        return { x: sx - cx, y: sy - cy }
+      }
+      // Invert project3D for wz = 0:
+      // yScreen = y1 * sinP, zCam = y1 * cosP, persp = CAM_DIST / (CAM_DIST - y1 * cosP)
+      // sy_rel = cy - sy = yScreen * persp = y1 * sinP * CAM_DIST / (CAM_DIST - y1 * cosP)
+      const syRel = cy - sy
+      const sxRel = sx - cx
+      const cosP = Math.cos(pitch)
+      const sinP = Math.sin(pitch)
+      const denom = sinP * CAM_DIST + syRel * cosP
+      const y1 = Math.abs(denom) > 1e-3 ? (syRel * CAM_DIST) / denom : 0
+      const zCam = y1 * cosP
+      const persp = CAM_DIST / Math.max(120, CAM_DIST - zCam)
+      const x1 = sxRel / persp
+
+      const cosY = Math.cos(yaw)
+      const sinY = Math.sin(yaw)
+      return {
+        x: x1 * cosY + y1 * sinY,
+        y: -x1 * sinY + y1 * cosY,
+      }
+    }
+
+    // Pointer interaction state
+    let modeDrag: 'none' | 'launch' | 'orbit' = 'none'
     let dragStart: { x: number; y: number } | null = null
     let dragCurr: { x: number; y: number } | null = null
+    let prevClientX = 0
+    let prevClientY = 0
     let colorIdx = 0
 
     const toCanvasCoords = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect()
       return {
-        x: ((clientX - rect.left) * width) / rect.width,
-        y: ((clientY - rect.top) * height) / rect.height,
+        sx: ((clientX - rect.left) * width) / rect.width,
+        sy: ((clientY - rect.top) * height) / rect.height,
       }
     }
 
     const onPointerDown = (e: PointerEvent) => {
-      const { x, y } = toCanvasCoords(e.clientX, e.clientY)
-      dragStart = { x, y }
-      dragCurr = { x, y }
+      const { sx, sy } = toCanvasCoords(e.clientX, e.clientY)
+      if (paramsRef.current.is3D && !e.shiftKey) {
+        modeDrag = 'orbit'
+        prevClientX = e.clientX
+        prevClientY = e.clientY
+      } else {
+        modeDrag = 'launch'
+        const pt = screenToOrbitalPlane(sx, sy)
+        dragStart = pt
+        dragCurr = pt
+      }
     }
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragStart) return
-      dragCurr = toCanvasCoords(e.clientX, e.clientY)
+      if (modeDrag === 'orbit') {
+        const dx = e.clientX - prevClientX
+        const dy = e.clientY - prevClientY
+        prevClientX = e.clientX
+        prevClientY = e.clientY
+        yaw += dx * 0.007
+        pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.007))
+      } else if (modeDrag === 'launch' && dragStart) {
+        const { sx, sy } = toCanvasCoords(e.clientX, e.clientY)
+        dragCurr = screenToOrbitalPlane(sx, sy)
+      }
     }
 
     const onPointerUp = () => {
-      if (!dragStart || !dragCurr) return
-      const vx = (dragStart.x - dragCurr.x) * 1.9
-      const vy = (dragStart.y - dragCurr.y) * 1.9
-      const pal = BODY_COLORS[colorIdx % BODY_COLORS.length]
-      colorIdx++
-      const m = paramsRef.current.spawnMass
-      bodies.push({
-        x: dragStart.x,
-        y: dragStart.y,
-        vx,
-        vy,
-        ax: 0,
-        ay: 0,
-        mass: m,
-        radius: massToRadius(m),
-        color: m >= 500 ? '#fbbf24' : pal.color,
-        glow: m >= 500 ? 'rgba(251, 191, 36, 0.85)' : pal.glow,
-        trail: [],
-      })
-      computeAccelerations(bodies, paramsRef.current.gravityG)
+      if (modeDrag === 'launch' && dragStart && dragCurr) {
+        const vx = (dragStart.x - dragCurr.x) * 1.9
+        const vy = (dragStart.y - dragCurr.y) * 1.9
+        const pal = BODY_COLORS[colorIdx % BODY_COLORS.length]
+        colorIdx++
+        const m = paramsRef.current.spawnMass
+        bodies.push({
+          x: dragStart.x,
+          y: dragStart.y,
+          z: 0,
+          vx,
+          vy,
+          vz: paramsRef.current.is3D ? (Math.random() - 0.5) * 35 : 0,
+          ax: 0,
+          ay: 0,
+          az: 0,
+          mass: m,
+          radius: massToRadius(m),
+          color: m >= 500 ? '#fbbf24' : pal.color,
+          glow: m >= 500 ? 'rgba(251, 191, 36, 0.85)' : pal.glow,
+          trail: [],
+        })
+        computeAccelerations(bodies, paramsRef.current.gravityG)
+      }
+      modeDrag = 'none'
       dragStart = null
       dragCurr = null
     }
@@ -363,12 +512,16 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         if (actionRef.current.type === 'clear') {
           bodies = []
         } else {
-          bodies = createPresetBodies(p.preset, width * 0.5, height * 0.5, p.gravityG)
+          bodies = createPresetBodies(p.preset, p.gravityG, p.is3D)
           computeAccelerations(bodies, p.gravityG)
         }
       }
 
-      // Physics substeps (Velocity Verlet)
+      if (p.is3D && p.autoRotate3D && modeDrag !== 'orbit') {
+        yaw += rawDt * 0.24
+      }
+
+      // Physics substeps (Velocity Verlet in 3D)
       if (!p.paused && bodies.length > 0) {
         const substeps = 4
         const dt = (rawDt * p.timeScale) / substeps
@@ -378,8 +531,14 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
             const b = bodies[i]
             b.vx += 0.5 * b.ax * dt
             b.vy += 0.5 * b.ay * dt
+            b.vz += 0.5 * b.az * dt
             b.x += b.vx * dt
             b.y += b.vy * dt
+            b.z += b.vz * dt
+            if (!p.is3D) {
+              b.z *= 0.96
+              b.vz *= 0.96
+            }
           }
 
           computeAccelerations(bodies, p.gravityG)
@@ -388,6 +547,7 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
             const b = bodies[i]
             b.vx += 0.5 * b.ax * dt
             b.vy += 0.5 * b.ay * dt
+            b.vz += 0.5 * b.az * dt
           }
 
           // Optional inelastic merging on collision
@@ -396,17 +556,20 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
               for (let j = i + 1; j < bodies.length; j++) {
                 const a = bodies[i]
                 const b = bodies[j]
-                const dist = Math.hypot(b.x - a.x, b.y - a.y)
+                const dist = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
                 if (dist < (a.radius + b.radius) * 0.78) {
                   const totalMass = a.mass + b.mass
                   const heavier = a.mass >= b.mass ? a : b
                   const merged: Body = {
                     x: (a.x * a.mass + b.x * b.mass) / totalMass,
                     y: (a.y * a.mass + b.y * b.mass) / totalMass,
+                    z: (a.z * a.mass + b.z * b.mass) / totalMass,
                     vx: (a.vx * a.mass + b.vx * b.mass) / totalMass,
                     vy: (a.vy * a.mass + b.vy * b.mass) / totalMass,
+                    vz: (a.vz * a.mass + b.vz * b.mass) / totalMass,
                     ax: 0,
                     ay: 0,
+                    az: 0,
                     mass: totalMass,
                     radius: massToRadius(totalMass),
                     color: heavier.color,
@@ -416,6 +579,7 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
                   flashes.push({
                     x: merged.x,
                     y: merged.y,
+                    z: merged.z,
                     radius: merged.radius + 4,
                     alpha: 1,
                     color: merged.color,
@@ -434,7 +598,7 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         if (frameTick % 2 === 0) {
           for (let i = 0; i < bodies.length; i++) {
             const b = bodies[i]
-            b.trail.push({ x: b.x, y: b.y })
+            b.trail.push({ x: b.x, y: b.y, z: b.z })
             if (b.trail.length > 150) {
               b.trail.shift()
             }
@@ -446,6 +610,16 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         let totalMass = 0
         for (let i = 0; i < bodies.length; i++) totalMass += bodies[i].mass
         setStats({ count: bodies.length, totalMass: Math.round(totalMass) })
+      }
+
+      const cx = width * 0.5
+      const cy = height * 0.5
+
+      const toScreen = (wx: number, wy: number, wz: number) => {
+        if (!p.is3D) {
+          return { sx: cx + wx, sy: cy + wy, persp: 1, zCam: 0 }
+        }
+        return project3D(wx, wy, wz)
       }
 
       // --- DRAWING ---
@@ -461,60 +635,122 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         ctx.fill()
       }
 
-      // Deformable Spacetime Mesh
+      // Deformable Spacetime Mesh (2D in-plane pinch OR 3D relativistic gravity-well funnels)
       if (p.showMesh) {
-        const spacing = 52
-        const cols = Math.ceil(width / spacing) + 2
-        const rows = Math.ceil(height / spacing) + 2
-        const gridX = new Float32Array(cols * rows)
-        const gridY = new Float32Array(cols * rows)
+        if (!p.is3D) {
+          const spacing = 52
+          const cols = Math.ceil(width / spacing) + 2
+          const rows = Math.ceil(height / spacing) + 2
+          const gridX = new Float32Array(cols * rows)
+          const gridY = new Float32Array(cols * rows)
 
-        for (let r = 0; r < rows; r++) {
-          const gy = (r - 0.5) * spacing
-          for (let c = 0; c < cols; c++) {
-            const gx = (c - 0.5) * spacing
-            let dxTotal = 0
-            let dyTotal = 0
+          for (let r = 0; r < rows; r++) {
+            const gy = (r - 0.5) * spacing - cy
+            for (let c = 0; c < cols; c++) {
+              const gx = (c - 0.5) * spacing - cx
+              let dxTotal = 0
+              let dyTotal = 0
 
-            for (let k = 0; k < bodies.length; k++) {
-              const b = bodies[k]
-              const dx = b.x - gx
-              const dy = b.y - gy
-              const d2 = dx * dx + dy * dy + 1600
-              const dist = Math.sqrt(d2)
-              const pull = Math.min(dist * 0.72, (b.mass * 1.15) / dist)
-              dxTotal += (dx / dist) * pull
-              dyTotal += (dy / dist) * pull
+              for (let k = 0; k < bodies.length; k++) {
+                const b = bodies[k]
+                const dx = b.x - gx
+                const dy = b.y - gy
+                const d2 = dx * dx + dy * dy + 1600
+                const dist = Math.sqrt(d2)
+                const pull = Math.min(dist * 0.72, (b.mass * 1.15) / dist)
+                dxTotal += (dx / dist) * pull
+                dyTotal += (dy / dist) * pull
+              }
+
+              const idx = c + r * cols
+              gridX[idx] = cx + gx + dxTotal
+              gridY[idx] = cy + gy + dyTotal
             }
+          }
 
-            const idx = c + r * cols
-            gridX[idx] = gx + dxTotal
-            gridY[idx] = gy + dyTotal
+          ctx.save()
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.14)'
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols - 1; c++) {
+              const i0 = c + r * cols
+              const i1 = i0 + 1
+              ctx.moveTo(gridX[i0], gridY[i0])
+              ctx.lineTo(gridX[i1], gridY[i1])
+            }
           }
-        }
+          for (let c = 0; c < cols; c++) {
+            for (let r = 0; r < rows - 1; r++) {
+              const i0 = c + r * cols
+              const i1 = i0 + cols
+              ctx.moveTo(gridX[i0], gridY[i0])
+              ctx.lineTo(gridX[i1], gridY[i1])
+            }
+          }
+          ctx.stroke()
+          ctx.restore()
+        } else {
+          // 3D Relativistic Gravity Well Rubber-Sheet Mesh
+          const extent = 540
+          const steps = 26
+          const stepSize = (extent * 2) / steps
+          const count = steps + 1
+          const projX = new Float32Array(count * count)
+          const projY = new Float32Array(count * count)
+          const depthVal = new Float32Array(count * count)
 
-        ctx.save()
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.14)'
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols - 1; c++) {
-            const i0 = c + r * cols
-            const i1 = i0 + 1
-            ctx.moveTo(gridX[i0], gridY[i0])
-            ctx.lineTo(gridX[i1], gridY[i1])
+          for (let r = 0; r < count; r++) {
+            const wy = -extent + r * stepSize
+            for (let c = 0; c < count; c++) {
+              const wx = -extent + c * stepSize
+              let well = 0
+              for (let k = 0; k < bodies.length; k++) {
+                const b = bodies[k]
+                const dx = wx - b.x
+                const dy = wy - b.y
+                const dist = Math.sqrt(dx * dx + dy * dy + 2200)
+                well -= (b.mass * 12.5) / dist
+              }
+              well = Math.max(-240, well)
+              const pt = project3D(wx, wy, well - 18)
+              const idx = c + r * count
+              projX[idx] = pt.sx
+              projY[idx] = pt.sy
+              depthVal[idx] = -well
+            }
           }
-        }
-        for (let c = 0; c < cols; c++) {
-          for (let r = 0; r < rows - 1; r++) {
-            const i0 = c + r * cols
-            const i1 = i0 + cols
-            ctx.moveTo(gridX[i0], gridY[i0])
-            ctx.lineTo(gridX[i1], gridY[i1])
+
+          ctx.save()
+          ctx.lineWidth = 1
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              const i0 = c + r * count
+              const glowFactor = Math.min(1, depthVal[i0] / 120)
+              const strokeCol = `rgba(251, ${Math.round(191 - glowFactor * 50)}, ${Math.round(
+                36 + glowFactor * 90
+              )}, ${(0.12 + glowFactor * 0.32).toFixed(3)})`
+
+              if (c < count - 1) {
+                const i1 = i0 + 1
+                ctx.strokeStyle = strokeCol
+                ctx.beginPath()
+                ctx.moveTo(projX[i0], projY[i0])
+                ctx.lineTo(projX[i1], projY[i1])
+                ctx.stroke()
+              }
+              if (r < count - 1) {
+                const i2 = i0 + count
+                ctx.strokeStyle = strokeCol
+                ctx.beginPath()
+                ctx.moveTo(projX[i0], projY[i0])
+                ctx.lineTo(projX[i2], projY[i2])
+                ctx.stroke()
+              }
+            }
           }
+          ctx.restore()
         }
-        ctx.stroke()
-        ctx.restore()
       }
 
       // Draw orbital trails
@@ -526,13 +762,18 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           ctx.save()
           ctx.lineCap = 'round'
           for (let t = 1; t < len; t++) {
+            const p0 = toScreen(b.trail[t - 1].x, b.trail[t - 1].y, b.trail[t - 1].z)
+            const p1 = toScreen(b.trail[t].x, b.trail[t].y, b.trail[t].z)
             const alpha = (t / len) * 0.65
             ctx.strokeStyle = b.color
             ctx.globalAlpha = alpha
-            ctx.lineWidth = Math.max(1, (t / len) * Math.min(3, b.radius * 0.4))
+            ctx.lineWidth = Math.max(
+              1,
+              (t / len) * Math.min(3, b.radius * 0.4) * p1.persp
+            )
             ctx.beginPath()
-            ctx.moveTo(b.trail[t - 1].x, b.trail[t - 1].y)
-            ctx.lineTo(b.trail[t].x, b.trail[t].y)
+            ctx.moveTo(p0.sx, p0.sy)
+            ctx.lineTo(p1.sx, p1.sy)
             ctx.stroke()
           }
           ctx.restore()
@@ -548,9 +789,10 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           flashes.splice(i, 1)
           continue
         }
+        const pt = toScreen(f.x, f.y, f.z)
         ctx.save()
         ctx.beginPath()
-        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2)
+        ctx.arc(pt.sx, pt.sy, f.radius * pt.persp, 0, Math.PI * 2)
         ctx.strokeStyle = f.color
         ctx.globalAlpha = f.alpha
         ctx.lineWidth = 2.5
@@ -558,78 +800,93 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         ctx.restore()
       }
 
-      // Draw bodies
-      for (let i = 0; i < bodies.length; i++) {
-        const b = bodies[i]
+      // Project & depth-sort bodies for accurate 3D occlusion
+      const projectedBodies = bodies.map((b) => ({
+        b,
+        pt: toScreen(b.x, b.y, b.z),
+      }))
+      if (p.is3D) {
+        projectedBodies.sort((a, c) => a.pt.zCam - c.pt.zCam)
+      }
+
+      for (let i = 0; i < projectedBodies.length; i++) {
+        const { b, pt } = projectedBodies[i]
+        const drawR = Math.max(2.2, b.radius * pt.persp)
         ctx.save()
         ctx.shadowColor = b.glow
-        ctx.shadowBlur = Math.min(34, b.radius * 2.4)
+        ctx.shadowBlur = Math.min(34, drawR * 2.4)
         ctx.beginPath()
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2)
+        ctx.arc(pt.sx, pt.sy, drawR, 0, Math.PI * 2)
         ctx.fillStyle = b.color
         ctx.fill()
 
-        // Bright core highlight
         ctx.shadowBlur = 0
         ctx.beginPath()
-        ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2)
+        ctx.arc(pt.sx, pt.sy, drawR * 0.45, 0, Math.PI * 2)
         ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
         ctx.fill()
         ctx.restore()
       }
 
       // Draw launch vector & predicted orbital path when dragging
-      if (dragStart && dragCurr) {
+      if (modeDrag === 'launch' && dragStart && dragCurr) {
         const vx0 = (dragStart.x - dragCurr.x) * 1.9
         const vy0 = (dragStart.y - dragCurr.y) * 1.9
 
-        // Predict trajectory of new body against current static/moving field
         ctx.save()
         let px = dragStart.x
         let py = dragStart.y
+        let pz = 0
         let pvx = vx0
         let pvy = vy0
+        let pvz = 0
         const simDt = 0.025
 
+        const startPt = toScreen(px, py, pz)
         ctx.beginPath()
-        ctx.moveTo(px, py)
+        ctx.moveTo(startPt.sx, startPt.sy)
         for (let step = 0; step < 75; step++) {
           let ax = 0
           let ay = 0
+          let az = 0
           for (let k = 0; k < bodies.length; k++) {
             const b = bodies[k]
             const dx = b.x - px
             const dy = b.y - py
-            const d2 = dx * dx + dy * dy + SOFTENING2
+            const dz = b.z - pz
+            const d2 = dx * dx + dy * dy + dz * dz + SOFTENING2
             const inv = 1 / Math.sqrt(d2)
             const f = p.gravityG * b.mass * inv * inv * inv
             ax += dx * f
             ay += dy * f
+            az += dz * f
           }
           pvx += ax * simDt
           pvy += ay * simDt
+          pvz += az * simDt
           px += pvx * simDt
           py += pvy * simDt
-          ctx.lineTo(px, py)
+          pz += pvz * simDt
+          const nextPt = toScreen(px, py, pz)
+          ctx.lineTo(nextPt.sx, nextPt.sy)
         }
         ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)'
         ctx.lineWidth = 1.6
         ctx.setLineDash([5, 6])
         ctx.stroke()
 
-        // Launch slingshot line
+        const currPt = toScreen(dragCurr.x, dragCurr.y, 0)
         ctx.setLineDash([])
         ctx.beginPath()
-        ctx.moveTo(dragStart.x, dragStart.y)
-        ctx.lineTo(dragCurr.x, dragCurr.y)
+        ctx.moveTo(startPt.sx, startPt.sy)
+        ctx.lineTo(currPt.sx, currPt.sy)
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'
         ctx.lineWidth = 1.5
         ctx.stroke()
 
-        // Preview body circle
-        const rPrev = massToRadius(p.spawnMass)
+        const rPrev = massToRadius(p.spawnMass) * startPt.persp
         ctx.beginPath()
-        ctx.arc(dragStart.x, dragStart.y, rPrev, 0, Math.PI * 2)
+        ctx.arc(startPt.sx, startPt.sy, rPrev, 0, Math.PI * 2)
         ctx.fillStyle = 'rgba(251, 191, 36, 0.35)'
         ctx.fill()
         ctx.strokeStyle = '#fbbf24'
@@ -658,6 +915,10 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
 
       <div className="telemetry-bar">
         <div className="telemetry-chip glass-panel">
+          <span className="t-key">Vista</span>
+          <span className="t-val accent">{is3D ? '3D' : '2D'}</span>
+        </div>
+        <div className="telemetry-chip glass-panel">
           <span className="t-key">Cuerpos</span>
           <span className="t-val accent">{stats.count}</span>
         </div>
@@ -665,6 +926,12 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           <span className="t-key">Masa total</span>
           <span className="t-val">{stats.totalMass} M☉</span>
         </div>
+        {is3D && (
+          <div className="telemetry-chip glass-panel">
+            <span className="t-key">3D</span>
+            <span className="t-val">Arrastrá: rotar • Shift+arrastrar: lanzar</span>
+          </div>
+        )}
       </div>
 
       <aside className={`control-panel glass-panel ${showControls ? '' : 'collapsed'}`}>
@@ -676,6 +943,22 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         </div>
 
         <div className="panel-body">
+          <ToggleControl
+            label="Modo 3D (Pozo gravitacional)"
+            checked={is3D}
+            onChange={setIs3D}
+          />
+
+          {is3D && (
+            <ToggleControl
+              label="Auto-rotar cámara 3D"
+              checked={autoRotate3D}
+              onChange={setAutoRotate3D}
+            />
+          )}
+
+          <div className="panel-divider" />
+
           <SegmentedControl<GravityPreset>
             label="Escenarios clásicos"
             value={preset}
