@@ -52,6 +52,8 @@ function massToRadius(mass: number): number {
   return Math.max(3.5, Math.min(24, Math.cbrt(mass) * 1.45))
 }
 
+const SOFTENING2 = 144
+
 // All presets use world coordinates centered at (0, 0, 0)
 function createPresetBodies(
   preset: GravityPreset,
@@ -67,7 +69,8 @@ function createPresetBodies(
     vz: number,
     mass: number,
     color: string,
-    glow: string
+    glow: string,
+    radiusOverride?: number
   ): Body => ({
     x,
     y,
@@ -79,33 +82,44 @@ function createPresetBodies(
     ay: 0,
     az: 0,
     mass,
-    radius: massToRadius(mass),
+    radius: radiusOverride ?? massToRadius(mass),
     color,
     glow,
     trail: [],
   })
 
   if (preset === 'solar') {
-    const sunMass = 1400
-    const bodies: Body[] = [
-      makeBody(0, 0, 0, 0, 0, 0, sunMass, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
-    ]
+    const sunMass = 1600
+    const sun = makeBody(0, 0, 0, 0, 0, 0, sunMass, '#fbbf24', 'rgba(251, 191, 36, 0.85)')
+    const bodies: Body[] = [sun]
     const orbits = [
-      { r: 95, m: 14, color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.75)', angle: 0.4, inc: 0.14 },
-      { r: 160, m: 28, color: '#34d399', glow: 'rgba(52, 211, 153, 0.75)', angle: 2.3, inc: -0.18 },
-      { r: 235, m: 42, color: '#c084fc', glow: 'rgba(192, 132, 252, 0.75)', angle: 4.1, inc: 0.24 },
-      { r: 315, m: 20, color: '#fb7185', glow: 'rgba(251, 113, 133, 0.75)', angle: 5.4, inc: -0.28 },
+      { r: 95, m: 0.6, rad: 4.8, color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.75)', angle: 0.4, inc: 0.14 },
+      { r: 165, m: 1.2, rad: 6.2, color: '#34d399', glow: 'rgba(52, 211, 153, 0.75)', angle: 2.3, inc: -0.18 },
+      { r: 245, m: 1.8, rad: 7.4, color: '#c084fc', glow: 'rgba(192, 132, 252, 0.75)', angle: 4.1, inc: 0.24 },
+      { r: 330, m: 0.9, rad: 5.4, color: '#fb7185', glow: 'rgba(251, 113, 133, 0.75)', angle: 5.4, inc: -0.28 },
     ]
+    let pxSum = 0
+    let pySum = 0
+    let pzSum = 0
     for (const o of orbits) {
-      const v = Math.sqrt((G * sunMass) / o.r)
+      // Exact circular orbital speed for softened gravity
+      const dist3 = Math.pow(o.r * o.r + SOFTENING2, 1.5)
+      const v = o.r * Math.sqrt((G * sunMass) / dist3)
       const x = Math.cos(o.angle) * o.r
       const y = Math.sin(o.angle) * o.r
       const tilt = is3D ? o.inc : 0
       const vx = -Math.sin(o.angle) * v * Math.cos(tilt)
       const vy = Math.cos(o.angle) * v * Math.cos(tilt)
       const vz = v * Math.sin(tilt)
-      bodies.push(makeBody(x, y, 0, vx, vy, vz, o.m, o.color, o.glow))
+      pxSum += o.m * vx
+      pySum += o.m * vy
+      pzSum += o.m * vz
+      bodies.push(makeBody(x, y, 0, vx, vy, vz, o.m, o.color, o.glow, o.rad))
     }
+    // Zero total momentum so the solar system stays centered
+    sun.vx = -pxSum / sunMass
+    sun.vy = -pySum / sunMass
+    sun.vz = -pzSum / sunMass
     return bodies
   }
 
@@ -148,14 +162,16 @@ function createPresetBodies(
 
   if (preset === 'binary') {
     const mStar = 750
-    const sep = 82
-    const vStar = Math.sqrt((G * mStar) / (4 * sep))
-    const outerR1 = 235
-    const outerR2 = 310
-    const vOut1 = Math.sqrt((G * (2 * mStar)) / outerR1)
-    const vOut2 = Math.sqrt((G * (2 * mStar)) / outerR2)
-    const t1 = is3D ? 0.28 : 0
-    const t2 = is3D ? -0.34 : 0
+    const sep = 58
+    const pairDist = 2 * sep
+    const pairDist3 = Math.pow(pairDist * pairDist + SOFTENING2, 1.5)
+    const vStar = Math.sqrt((G * mStar * sep * pairDist) / pairDist3)
+    const outerR1 = 285
+    const outerR2 = 385
+    const vOut1 = outerR1 * Math.sqrt((G * (2 * mStar)) / Math.pow(outerR1 * outerR1 + SOFTENING2, 1.5))
+    const vOut2 = outerR2 * Math.sqrt((G * (2 * mStar)) / Math.pow(outerR2 * outerR2 + SOFTENING2, 1.5))
+    const t1 = is3D ? 0.24 : 0
+    const t2 = is3D ? -0.3 : 0
 
     return [
       makeBody(-sep, 0, 0, 0, -vStar, 0, mStar, '#fbbf24', 'rgba(251, 191, 36, 0.85)'),
@@ -167,9 +183,10 @@ function createPresetBodies(
         vOut1 * Math.cos(t1),
         0,
         vOut1 * Math.sin(t1),
-        22,
+        0.8,
         '#34d399',
-        'rgba(52, 211, 153, 0.75)'
+        'rgba(52, 211, 153, 0.75)',
+        5.8
       ),
       makeBody(
         0,
@@ -178,9 +195,10 @@ function createPresetBodies(
         -vOut2 * Math.cos(t2),
         0,
         vOut2 * Math.sin(t2),
-        18,
+        0.6,
         '#f472b6',
-        'rgba(244, 114, 182, 0.75)'
+        'rgba(244, 114, 182, 0.75)',
+        5.2
       ),
     ]
   }
@@ -229,7 +247,7 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
   const [spawnMass, setSpawnMass] = useState(40)
   const [showMesh, setShowMesh] = useState(true)
   const [showTrails, setShowTrails] = useState(true)
-  const [allowMerge, setAllowMerge] = useState(true)
+  const [allowMerge, setAllowMerge] = useState(false)
   const [paused, setPaused] = useState(false)
   const [stats, setStats] = useState({ count: 5, totalMass: 1504 })
 
@@ -280,6 +298,9 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
   const triggerPreset = useCallback((next: GravityPreset) => {
     setPreset(next)
     paramsRef.current.preset = next
+    const shouldMerge = next !== 'solar' && next !== 'binary'
+    setAllowMerge(shouldMerge)
+    paramsRef.current.allowMerge = shouldMerge
     actionRef.current = { type: 'preset', seq: actionRef.current.seq + 1 }
   }, [])
 
@@ -326,8 +347,6 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
       paramsRef.current.is3D
     )
     const flashes: FlashRing[] = []
-
-    const SOFTENING2 = 144
 
     const computeAccelerations = (list: Body[], G: number) => {
       const n = list.length
@@ -691,9 +710,9 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           ctx.stroke()
           ctx.restore()
         } else {
-          // 3D Relativistic Gravity Well Rubber-Sheet Mesh
-          const extent = 540
-          const steps = 26
+          // 3D Relativistic Gravity Well Rubber-Sheet Mesh (wide & smooth funnel)
+          const extent = 820
+          const steps = 34
           const stepSize = (extent * 2) / steps
           const count = steps + 1
           const projX = new Float32Array(count * count)
@@ -709,10 +728,10 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
                 const b = bodies[k]
                 const dx = wx - b.x
                 const dy = wy - b.y
-                const dist = Math.sqrt(dx * dx + dy * dy + 2200)
-                well -= (b.mass * 12.5) / dist
+                const dist = Math.sqrt(dx * dx + dy * dy + 5200)
+                well -= (b.mass * 22) / dist
               }
-              well = Math.max(-240, well)
+              well = Math.max(-320, well)
               const pt = project3D(wx, wy, well - 18)
               const idx = c + r * count
               projX[idx] = pt.sx
@@ -726,10 +745,10 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           for (let r = 0; r < count; r++) {
             for (let c = 0; c < count; c++) {
               const i0 = c + r * count
-              const glowFactor = Math.min(1, depthVal[i0] / 120)
-              const strokeCol = `rgba(251, ${Math.round(191 - glowFactor * 50)}, ${Math.round(
-                36 + glowFactor * 90
-              )}, ${(0.12 + glowFactor * 0.32).toFixed(3)})`
+              const glowFactor = Math.min(1, depthVal[i0] / 165)
+              const strokeCol = `rgba(251, ${Math.round(191 - glowFactor * 45)}, ${Math.round(
+                36 + glowFactor * 95
+              )}, ${(0.11 + glowFactor * 0.34).toFixed(3)})`
 
               if (c < count - 1) {
                 const i1 = i0 + 1
