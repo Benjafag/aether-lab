@@ -387,7 +387,7 @@ export const DoubleSlitSim: React.FC<DoubleSlitSimProps> = ({ showControls }) =>
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros de Onda</span>
+            <span>Controles</span>
           </div>
         </div>
 

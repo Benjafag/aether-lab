@@ -485,19 +485,19 @@ export const DoublePendulumSim: React.FC<DoublePendulumSimProps> = ({
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros de Caos</span>
+            <span>Controles</span>
           </div>
         </div>
 
         <div className="panel-body">
           <SegmentedControl<PendulumPreset>
-            label="Experimentos"
+            label="Configuración"
             value={preset}
             columns={3}
             options={[
-              { value: 'butterfly', label: 'Mariposa' },
-              { value: 'extreme', label: 'Caos ×12' },
-              { value: 'single', label: 'Único' },
+              { value: 'butterfly', label: '6 péndulos' },
+              { value: 'extreme', label: '12 péndulos' },
+              { value: 'single', label: '1 péndulo' },
             ]}
             onChange={applyPreset}
           />

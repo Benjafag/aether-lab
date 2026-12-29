@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { X, ChevronDown, ChevronUp, Sparkles, History } from 'lucide-react'
+import { X, ChevronDown, ChevronUp } from 'lucide-react'
 import { SimulationMeta } from '../types'
 import { LatexMath } from './LatexMath'
 
@@ -16,7 +16,6 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false)
 
-  // Collapse smoothly when switching to another simulation so canvas stays clear
   useEffect(() => {
     setExpanded(false)
   }, [meta.id])
@@ -34,13 +33,7 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
         </div>
         <button
           type="button"
-          className="icon-btn"
-          style={{
-            height: 28,
-            padding: '0 6px',
-            border: 'none',
-            background: 'transparent',
-          }}
+          className="card-close-btn"
           onClick={onClose}
           aria-label="Cerrar tarjeta de teoría"
         >
@@ -64,8 +57,8 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
             className="theory-toggle-btn"
             onClick={() => setExpanded((prev) => !prev)}
           >
-            <span>{expanded ? 'Ocultar teoría detallada' : 'Ver teoría detallada'}</span>
-            {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            <span>{expanded ? 'Ocultar detalle' : 'Ver teoría detallada'}</span>
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
 
@@ -86,7 +79,7 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
             </section>
 
             <section className="theory-section">
-              <h3 className="theory-section-title">Ecuaciones complementarias</h3>
+              <h3 className="theory-section-title">Ecuaciones relacionadas</h3>
               <div className="theory-extra-eqs">
                 {meta.theory.extraEquations.map((eq, idx) => (
                   <div key={idx} className="physics-equation-box compact">
@@ -100,10 +93,7 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
             </section>
 
             <section className="theory-section">
-              <h3 className="theory-section-title">
-                <Sparkles size={12} />
-                <span>Qué observar en la simulación</span>
-              </h3>
+              <h3 className="theory-section-title">Qué observar</h3>
               <div className="theory-phenomena-list">
                 {meta.theory.keyPhenomena.map((item, idx) => (
                   <div key={idx} className="phenomenon-item">
@@ -115,20 +105,14 @@ export const PhysicsCard: React.FC<PhysicsCardProps> = ({
             </section>
 
             <section className="theory-history-box">
-              <div className="theory-history-label">
-                <History size={12} />
-                <span>Contexto histórico</span>
-              </div>
+              <div className="theory-history-label">Contexto</div>
               <p className="theory-history-text">{meta.theory.historicalNote}</p>
             </section>
           </div>
         )}
       </div>
 
-      <div className="physics-hint">
-        <span className="hint-dot" />
-        <span>{meta.hint}</span>
-      </div>
+      <div className="physics-hint">{meta.hint}</div>
     </aside>
   )
 }

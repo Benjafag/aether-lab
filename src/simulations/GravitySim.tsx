@@ -943,12 +943,11 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         </div>
         <div className="telemetry-chip glass-panel">
           <span className="t-key">Masa total</span>
-          <span className="t-val">{stats.totalMass} M☉</span>
+          <span className="t-val">{stats.totalMass}</span>
         </div>
         {is3D && (
           <div className="telemetry-chip glass-panel">
-            <span className="t-key">3D</span>
-            <span className="t-val">Arrastrá: rotar • Shift+arrastrar: lanzar</span>
+            <span className="t-val">Arrastrá para rotar · Shift + arrastrar para lanzar</span>
           </div>
         )}
       </div>
@@ -957,7 +956,7 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros Orbitales</span>
+            <span>Controles</span>
           </div>
         </div>
 
@@ -979,12 +978,12 @@ export const GravitySim: React.FC<GravitySimProps> = ({ showControls }) => {
           <div className="panel-divider" />
 
           <SegmentedControl<GravityPreset>
-            label="Escenarios clásicos"
+            label="Escenario"
             value={preset}
             columns={2}
             options={[
               { value: 'solar', label: 'Sistema Solar' },
-              { value: 'figure8', label: '3 Cuerpos (∞)' },
+              { value: 'figure8', label: '3 Cuerpos' },
               { value: 'binary', label: 'Estrella Binaria' },
               { value: 'chaos', label: 'Colisión' },
             ]}

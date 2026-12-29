@@ -44,14 +44,14 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Fluidos de Navier-Stokes',
     shortTitle: 'Navier-Stokes',
     subtitle: 'Dinámica de fluidos incompresibles en tiempo real',
-    accent: '#00f0ff',
-    accentGlow: 'rgba(0, 240, 255, 0.35)',
+    accent: '#38bdf8',
+    accentGlow: 'rgba(56, 189, 248, 0.2)',
     equation:
       '\\rho \\left(\\frac{\\partial \\mathbf{u}}{\\partial t} + (\\mathbf{u} \\cdot \\nabla)\\mathbf{u}\\right) = -\\nabla p + \\mu \\nabla^2 \\mathbf{u} + \\mathbf{f}',
     equationLabel: 'Ecuación de momento de Navier-Stokes',
     description:
       'Es esencialmente la segunda ley de Newton (F = ma) aplicada a un medio continuo fluido. Equilibra la inercia del movimiento con los gradientes de presión, el rozamiento interno (viscosidad) y las fuerzas externas.',
-    hint: 'Arrastrá el cursor para inyectar tinta y crear vórtices • Doble clic para una ráfaga radial',
+    hint: 'Arrastrá el cursor para inyectar tinta y crear vórtices. Doble clic para generar un pulso.',
     theory: {
       terms: [
         { symbol: '\\rho', meaning: 'Densidad del fluido (constante en flujo incompresible).' },
@@ -96,8 +96,8 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Efecto Doppler y Cono de Mach',
     shortTitle: 'Doppler',
     subtitle: 'Propagación de ondas y régimen supersónico',
-    accent: '#d946ef',
-    accentGlow: 'rgba(217, 70, 239, 0.35)',
+    accent: '#c084fc',
+    accentGlow: 'rgba(192, 132, 252, 0.2)',
     equation:
       "f' = f_0 \\left(\\frac{c}{c \\mp v_s}\\right) \\qquad \\sin\\theta = \\frac{c}{v_s}",
     equationLabel: 'Corrimiento Doppler y ángulo de Mach',
@@ -148,8 +148,8 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Gravedad y Espacio-Tiempo',
     shortTitle: 'Gravedad',
     subtitle: 'Dinámica orbital N-Cuerpos y curvatura gravitacional',
-    accent: '#fbbf24',
-    accentGlow: 'rgba(251, 191, 36, 0.35)',
+    accent: '#f59e0b',
+    accentGlow: 'rgba(245, 158, 11, 0.2)',
     equation:
       '\\mathbf{F}_i = G \\sum_{j \\neq i} \\frac{m_i m_j}{|\\mathbf{r}_{ij}|^3}\\,\\mathbf{r}_{ij}',
     equationLabel: 'Ley de gravitación universal (N-Cuerpos)',
@@ -177,7 +177,7 @@ export const SIMULATIONS: SimulationMeta[] = [
         {
           title: 'Problema de los 3 cuerpos (Figura de 8)',
           detail:
-            'El preset "3 Cuerpos (∞)" reproduce la coreografía estable descubierta por Moore (1993) y probada por Chenciner & Montgomery (2000), donde tres masas iguales se persiguen sobre la misma curva.',
+            'El escenario "3 Cuerpos" reproduce la coreografía estable descubierta por Moore (1993) y probada por Chenciner y Montgomery (2000), donde tres masas iguales se persiguen sobre la misma curva en forma de ocho.',
         },
         {
           title: 'Integración simpléctica (Velocity Verlet)',
@@ -199,8 +199,8 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Péndulo Doble y Teoría del Caos',
     shortTitle: 'Caos',
     subtitle: 'Sensibilidad extrema a las condiciones iniciales',
-    accent: '#fb7185',
-    accentGlow: 'rgba(251, 113, 133, 0.35)',
+    accent: '#f43f5e',
+    accentGlow: 'rgba(244, 63, 94, 0.2)',
     equation:
       '\\frac{d}{dt}\\left(\\frac{\\partial \\mathcal{L}}{\\partial \\dot{\\theta}_i}\\right) - \\frac{\\partial \\mathcal{L}}{\\partial \\theta_i} = 0, \\quad \\mathcal{L} = T - V',
     equationLabel: 'Ecuaciones de Euler-Lagrange',
@@ -228,7 +228,7 @@ export const SIMULATIONS: SimulationMeta[] = [
         {
           title: 'Horizonte de predictibilidad',
           detail:
-            'En el modo "Mariposa", 6 péndulos parten con solo 0.01° de diferencia. Durante los primeros segundos se mueven al unísono, hasta que un giro crítico amplifica la diferencia exponencialmente.',
+            'Con "6 péndulos", todos parten con apenas 0.01° de diferencia. Durante los primeros segundos se mueven al unísono, hasta que un giro crítico amplifica la diferencia exponencialmente.',
         },
         {
           title: 'Baja vs. alta energía',
@@ -250,8 +250,8 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Interferencia y Doble Rendija',
     shortTitle: 'Rendija',
     subtitle: 'Difracción y superposición de ondas (Experimento de Young)',
-    accent: '#34d399',
-    accentGlow: 'rgba(52, 211, 153, 0.35)',
+    accent: '#2dd4bf',
+    accentGlow: 'rgba(45, 212, 191, 0.2)',
     equation:
       '\\frac{\\partial^2 \\psi}{\\partial t^2} = c^2 \\nabla^2 \\psi \\qquad d \\sin\\theta = m\\lambda',
     equationLabel: 'Ecuación de onda 2D y condición de máximos',
@@ -308,7 +308,7 @@ export const SIMULATIONS: SimulationMeta[] = [
     equationLabel: 'Principio de superposición de Coulomb',
     description:
       'Una carga eléctrica modifica el espacio circundante creando un campo vectorial E(r). Cualquier carga de prueba q₀ colocada en ese espacio experimenta una fuerza F = q₀E tangente a las líneas de campo.',
-    hint: 'Arrastrá cualquier carga para moverla • Clic en vacío para agregar • Clic derecho para quitar',
+    hint: 'Arrastrá cualquier carga para moverla. Clic en vacío para agregar y clic derecho para quitar.',
     theory: {
       terms: [
         { symbol: '\\mathbf{E}(\\mathbf{r})', meaning: 'Vector campo eléctrico (fuerza por unidad de carga positiva, en N/C).' },
@@ -352,14 +352,14 @@ export const SIMULATIONS: SimulationMeta[] = [
     title: 'Atractor de Lorenz 3D',
     shortTitle: 'Lorenz 3D',
     subtitle: 'Caos determinista en convección atmosférica (3D interactivo)',
-    accent: '#f97316',
-    accentGlow: 'rgba(249, 115, 22, 0.35)',
+    accent: '#fb923c',
+    accentGlow: 'rgba(251, 146, 60, 0.2)',
     equation:
       '\\dot{x} = \\sigma(y - x), \\quad \\dot{y} = x(\\rho - z) - y, \\quad \\dot{z} = xy - \\beta z',
     equationLabel: 'Sistema dinámico de Lorenz (1963)',
     description:
       'Es un modelo simplificado de convección en una capa fluida calentada desde abajo. A pesar de tener solo 3 variables y ser disipativo, sus trayectorias quedan atrapadas en un objeto fractal de dimensión ≈ 2.06 sin repetirse jamás.',
-    hint: 'Arrastrá para rotar la cámara en 3D • Usá la rueda del mouse para hacer zoom',
+    hint: 'Arrastrá para rotar la cámara en 3D y usá la rueda del mouse para hacer zoom.',
     theory: {
       terms: [
         { symbol: 'x', meaning: 'Intensidad del flujo convectivo (velocidad de rotación del fluido).' },
@@ -381,7 +381,7 @@ export const SIMULATIONS: SimulationMeta[] = [
         {
           title: 'Bifurcación en ρ ≈ 24.74',
           detail:
-            'Probá el preset "Espiral (ρ=15)": las trayectorias caen en espiral hacia uno de los dos puntos fijos C±. Al subir ρ a 28, ambos puntos se vuelven inestables y nace el atractor caótico.',
+            'En el régimen "Convergente" (ρ=15), las trayectorias caen en espiral hacia uno de los dos puntos fijos C±. Al subir ρ a 28, ambos puntos se vuelven inestables y aparece el atractor caótico.',
         },
         {
           title: 'Atractor extraño (dimensión fractal)',

@@ -449,19 +449,19 @@ export const LorenzSim: React.FC<LorenzSimProps> = ({ showControls }) => {
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros de Lorenz</span>
+            <span>Controles</span>
           </div>
         </div>
 
         <div className="panel-body">
           <SegmentedControl<LorenzPreset>
-            label="Regímenes"
+            label="Régimen"
             value={preset}
             columns={3}
             options={[
-              { value: 'butterfly', label: 'Mariposa' },
-              { value: 'spiral', label: 'Espiral' },
-              { value: 'hyper', label: 'Hipercaos' },
+              { value: 'butterfly', label: 'Clásico' },
+              { value: 'spiral', label: 'Convergente' },
+              { value: 'hyper', label: 'Intenso' },
             ]}
             onChange={applyPreset}
           />

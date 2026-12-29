@@ -559,7 +559,7 @@ export const ElectromagnetismSim: React.FC<ElectromagnetismSimProps> = ({
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros Eléctricos</span>
+            <span>Controles</span>
           </div>
         </div>
 

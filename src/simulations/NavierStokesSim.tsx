@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { Play, Pause, RotateCcw, Sparkles, Sliders } from 'lucide-react'
+import { Play, Pause, RotateCcw, Wind, Sliders } from 'lucide-react'
 import { SliderControl, SegmentedControl, ToggleControl } from '../components/Controls'
 
 type FluidMode = 'free' | 'tunnel' | 'jets'
@@ -703,7 +703,7 @@ export const NavierStokesSim: React.FC<NavierStokesSimProps> = ({ showControls }
         <div className="panel-header">
           <div className="panel-title">
             <Sliders size={14} />
-            <span>Parámetros de Fluido</span>
+            <span>Controles</span>
           </div>
         </div>
 
@@ -786,8 +786,8 @@ export const NavierStokesSim: React.FC<NavierStokesSimProps> = ({ showControls }
               className="action-btn primary"
               onClick={triggerBurst}
             >
-              <Sparkles size={14} />
-              <span>Ráfaga</span>
+              <Wind size={14} />
+              <span>Pulso</span>
             </button>
             <button
               type="button"

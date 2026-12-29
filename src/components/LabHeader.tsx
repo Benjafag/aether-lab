@@ -1,12 +1,5 @@
 import React from 'react'
 import {
-  Waves,
-  Radio,
-  Orbit,
-  Activity,
-  Sparkles,
-  Zap,
-  Infinity as InfinityIcon,
   SlidersHorizontal,
   BookOpen,
   Hand,
@@ -32,16 +25,6 @@ interface LabHeaderProps {
   onZoomOut: () => void
 }
 
-const ICONS: Record<SimulationId, React.ReactNode> = {
-  'navier-stokes': <Waves size={15} />,
-  doppler: <Radio size={15} />,
-  gravity: <Orbit size={15} />,
-  'double-pendulum': <Activity size={15} />,
-  'double-slit': <Sparkles size={15} />,
-  electromagnetism: <Zap size={15} />,
-  lorenz: <InfinityIcon size={15} />,
-}
-
 export const LabHeader: React.FC<LabHeaderProps> = ({
   activeSim,
   onSelectSim,
@@ -60,9 +43,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
   return (
     <header className="lab-header">
       <div className="brand-pill glass-panel">
-        <span className="brand-dot" />
-        <span className="brand-name">AETHER</span>
-        <span className="brand-tag">LAB // FÍSICA</span>
+        <span className="brand-name">Física</span>
       </div>
 
       <nav className="nav-tabs glass-panel" aria-label="Simulaciones de física">
@@ -78,12 +59,10 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
               style={
                 {
                   '--tab-accent': sim.accent,
-                  '--tab-glow': sim.accentGlow,
                 } as React.CSSProperties
               }
               onClick={() => onSelectSim(sim.id)}
             >
-              {ICONS[sim.id]}
               <span>{sim.shortTitle}</span>
             </button>
           )
@@ -96,7 +75,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
             type="button"
             className="tool-mini-btn"
             onClick={onZoomOut}
-            title="Alejar (rueda abajo)"
+            title="Alejar"
             aria-label="Alejar"
           >
             <ZoomOut size={14} />
@@ -106,7 +85,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
             type="button"
             className="tool-mini-btn"
             onClick={onZoomIn}
-            title="Acercar (rueda arriba)"
+            title="Acercar"
             aria-label="Acercar"
           >
             <ZoomIn size={14} />
@@ -116,7 +95,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
             type="button"
             className={`tool-mini-btn ${panMode ? 'active-accent' : ''}`}
             onClick={onTogglePanMode}
-            title="Mover plano (o Espacio + arrastrar / clic central)"
+            title="Mover plano (o Espacio + arrastrar)"
             aria-label="Mover plano"
           >
             <Hand size={14} />
@@ -126,7 +105,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
               type="button"
               className="tool-mini-btn"
               onClick={onResetView}
-              title="Centrar y restablecer zoom (100%)"
+              title="Restablecer vista"
               aria-label="Restablecer vista"
             >
               <Crosshair size={14} />
@@ -137,18 +116,18 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
           type="button"
           className={`icon-btn glass-panel ${showInfo ? 'active-accent' : ''}`}
           onClick={onToggleInfo}
-          title="Mostrar u ocultar teoría y ecuación"
+          title="Mostrar u ocultar teoría"
         >
-          <BookOpen size={15} />
+          <BookOpen size={14} />
           <span>Teoría</span>
         </button>
         <button
           type="button"
           className={`icon-btn glass-panel ${showControls ? 'active-accent' : ''}`}
           onClick={onToggleControls}
-          title="Mostrar u ocultar panel de parámetros"
+          title="Mostrar u ocultar controles"
         >
-          <SlidersHorizontal size={15} />
+          <SlidersHorizontal size={14} />
           <span>Controles</span>
         </button>
       </div>
