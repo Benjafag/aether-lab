@@ -40,6 +40,7 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #040710;
 }
@@ -56,9 +57,11 @@ body,
   position: absolute;
   left: -50vw;
   top: -50vh;
+  top: -50dvh;
   display: block;
   width: 200vw;
   height: 200vh;
+  height: 200dvh;
   cursor: crosshair;
   touch-action: none;
   transform-origin: center center;
@@ -125,6 +128,14 @@ body,
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-tab {
@@ -852,31 +863,141 @@ body,
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1024px) {
   .brand-pill {
     display: none;
   }
+  .lab-header {
+    gap: 8px;
+  }
   .control-panel {
-    width: 256px;
+    width: 264px;
   }
   .physics-card {
-    width: 340px;
+    width: 360px;
+  }
+  .physics-card.expanded {
+    width: 410px;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .lab-header {
     top: 10px;
     left: 10px;
     right: 10px;
+    flex-wrap: wrap;
+    row-gap: 8px;
   }
-  .physics-card {
+
+  .brand-pill {
+    display: flex;
+    order: 1;
+    height: 34px;
+    padding: 0 11px;
+  }
+
+  .header-actions {
+    order: 2;
+    margin-left: auto;
+    gap: 5px;
+  }
+
+  .view-tools,
+  .icon-btn {
+    height: 34px;
+  }
+
+  .zoom-readout {
     display: none;
   }
-  .control-panel {
-    top: 56px;
+
+  .nav-tabs {
+    order: 3;
+    flex-basis: 100%;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .nav-tab {
+    flex-shrink: 0;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .telemetry-bar {
+    top: 98px;
+    left: 10px;
     right: 10px;
-    width: calc(100vw - 20px);
-    max-height: 48vh;
+    gap: 5px;
+  }
+
+  .lab-app.hud-idle .telemetry-bar {
+    top: 10px;
+  }
+
+  .telemetry-chip {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+  }
+
+  /* Bottom-sheet layout for Controls & Theory on mobile */
+  .control-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: 54dvh;
+    border-radius: 14px;
+  }
+
+  .control-panel.collapsed,
+  .lab-app.hud-idle .control-panel {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .physics-card,
+  .physics-card.expanded {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-width: none;
+    max-height: 60dvh;
+    border-radius: 14px;
+  }
+
+  .physics-card-header {
+    padding: 12px 14px 8px;
+  }
+
+  .physics-equation-box {
+    margin: 0 14px 8px;
+    padding: 8px 10px;
+  }
+
+  .equation-text .katex {
+    font-size: 0.78rem;
+  }
+
+  .physics-card-desc {
+    padding: 0 14px 8px;
+    font-size: 0.77rem;
+  }
+
+  .theory-toggle-wrap {
+    padding: 0 14px 10px;
+  }
+
+  .theory-details {
+    padding: 10px 14px 12px;
+  }
+
+  .physics-hint {
+    padding: 8px 14px;
+    font-size: 0.7rem;
   }
 }

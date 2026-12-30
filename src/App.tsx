@@ -29,10 +29,14 @@ function clampPan(x: number, y: number, zoom: number): { x: number; y: number } 
   }
 }
 
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth <= 768
+}
+
 export default function App() {
   const [activeSim, setActiveSim] = useState<SimulationId>('navier-stokes')
-  const [showControls, setShowControls] = useState(true)
-  const [showInfo, setShowInfo] = useState(true)
+  const [showControls, setShowControls] = useState(() => !isMobileViewport())
+  const [showInfo, setShowInfo] = useState(() => !isMobileViewport())
   const [isIdle, setIsIdle] = useState(false)
   const idleTimerRef = useRef<number | null>(null)
 
@@ -59,6 +63,22 @@ export default function App() {
     setActiveSim(id)
     setPan({ x: 0, y: 0 })
     setZoom(getDefaultZoom(id))
+  }, [])
+
+  const handleToggleControls = useCallback(() => {
+    setShowControls((prev) => {
+      const next = !prev
+      if (next && isMobileViewport()) setShowInfo(false)
+      return next
+    })
+  }, [])
+
+  const handleToggleInfo = useCallback(() => {
+    setShowInfo((prev) => {
+      const next = !prev
+      if (next && isMobileViewport()) setShowControls(false)
+      return next
+    })
   }, [])
 
   const handleResetView = useCallback(() => {
@@ -238,9 +258,79 @@ export default function App() {
 
     stage.addEventListener('pointerdown', onPointerDownCapture, { capture: true })
     stage.addEventListener('wheel', onWheelCapture, { capture: true, passive: false })
+
+    // Two-finger pinch-to-zoom & pan for touch devices
+    let pinchActive = false
+    let prevPinchDist = 0
+    let prevPinchMidX = 0
+    let prevPinchMidY = 0
+
+    const getTouchMetrics = (touches: TouchList) => {
+      const t0 = touches[0]
+      const t1 = touches[1]
+      return {
+        dist: Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY),
+        midX: (t0.clientX + t1.clientX) * 0.5,
+        midY: (t0.clientY + t1.clientY) * 0.5,
+      }
+    }
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const target = e.target as HTMLElement | null
+        if (target?.closest('.control-panel') || target?.closest('.physics-card')) return
+        e.preventDefault()
+        pinchActive = true
+        const m = getTouchMetrics(e.touches)
+        prevPinchDist = m.dist
+        prevPinchMidX = m.midX
+        prevPinchMidY = m.midY
+        setIsPanning(true)
+      }
+    }
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!pinchActive || e.touches.length !== 2) return
+      e.preventDefault()
+      const m = getTouchMetrics(e.touches)
+      const factor = prevPinchDist > 10 ? m.dist / prevPinchDist : 1
+      const dx = m.midX - prevPinchMidX
+      const dy = m.midY - prevPinchMidY
+      prevPinchDist = m.dist
+      prevPinchMidX = m.midX
+      prevPinchMidY = m.midY
+
+      const prevZoom = zoomRef.current
+      const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, prevZoom * factor))
+      const ratio = nextZoom / prevZoom
+      const cx = window.innerWidth / 2
+      const cy = window.innerHeight / 2
+      const prevPan = panRef.current
+      const rawX = m.midX - cx - (m.midX - cx - (prevPan.x + dx)) * ratio
+      const rawY = m.midY - cy - (m.midY - cy - (prevPan.y + dy)) * ratio
+      setZoom(nextZoom)
+      setPan(clampPan(rawX, rawY, nextZoom))
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (pinchActive && e.touches.length < 2) {
+        pinchActive = false
+        setIsPanning(false)
+      }
+    }
+
+    stage.addEventListener('touchstart', onTouchStart, { passive: false })
+    stage.addEventListener('touchmove', onTouchMove, { passive: false })
+    stage.addEventListener('touchend', onTouchEnd)
+    stage.addEventListener('touchcancel', onTouchEnd)
+
     return () => {
       stage.removeEventListener('pointerdown', onPointerDownCapture, { capture: true })
       stage.removeEventListener('wheel', onWheelCapture, { capture: true })
+      stage.removeEventListener('touchstart', onTouchStart)
+      stage.removeEventListener('touchmove', onTouchMove)
+      stage.removeEventListener('touchend', onTouchEnd)
+      stage.removeEventListener('touchcancel', onTouchEnd)
     }
   }, [canPanWithLeftClick, applyZoom])
 
@@ -265,9 +355,9 @@ export default function App() {
         activeSim={activeSim}
         onSelectSim={handleSelectSim}
         showControls={showControls}
-        onToggleControls={() => setShowControls((prev) => !prev)}
+        onToggleControls={handleToggleControls}
         showInfo={showInfo}
-        onToggleInfo={() => setShowInfo((prev) => !prev)}
+        onToggleInfo={handleToggleInfo}
         panMode={panMode}
         onTogglePanMode={() => setPanMode((prev) => !prev)}
         isViewModified={isViewModified}
