@@ -6,6 +6,7 @@ export type SimulationId =
   | 'double-slit'
   | 'electromagnetism'
   | 'lorenz'
+  | 'water'
 
 export interface TheoryTerm {
   symbol: string
@@ -396,6 +397,57 @@ export const SIMULATIONS: SimulationMeta[] = [
       ],
       historicalNote:
         'En 1961 el meteorólogo Edward Lorenz redondeó un número de 0.506127 a 0.506 al reiniciar una simulación climática y obtuvo un pronóstico totalmente distinto, dando origen al célebre concepto del "Efecto Mariposa".',
+    },
+  },
+  {
+    id: 'water',
+    title: 'Gota y ondas en agua',
+    shortTitle: 'Agua',
+    subtitle: 'Ondas superficiales, refracción e iluminación especular',
+    accent: '#38bdf8',
+    accentGlow: 'rgba(56, 189, 248, 0.2)',
+    equation:
+      '\\frac{\\partial^2 h}{\\partial t^2} = c^2 \\nabla^2 h - \\gamma \\frac{\\partial h}{\\partial t}',
+    equationLabel: 'Ecuación de onda superficial amortiguada',
+    description:
+      'Al impactar una gota sobre el agua, deforma la superficie formando un cráter y una corona que colapsan hacia el centro (rebote o jet de Worthington), irradiando anillos concéntricos. El aspecto realista surge de calcular la normal de la superficie en cada punto para simular refracción y reflejos especulares.',
+    hint: 'Hacé clic o arrastrá sobre el agua para soltar gotas y trazar estelas.',
+    theory: {
+      terms: [
+        { symbol: 'h(x,y,t)', meaning: 'Desplazamiento vertical de la superficie libre del agua.' },
+        { symbol: 'c', meaning: 'Velocidad de propagación de las ondas superficiales.' },
+        { symbol: '\\gamma', meaning: 'Coeficiente de amortiguación viscosa que disipa la energía.' },
+        { symbol: '\\mathbf{n}', meaning: 'Vector normal a la superficie, obtenido del gradiente −∇h para calcular la luz.' },
+      ],
+      extraEquations: [
+        {
+          label: 'Dispersión de ondas capilares y gravitatorias',
+          latex: '\\omega^2 = \\left(g k + \\frac{\\sigma}{\\rho} k^3\\right) \\tanh(k H)',
+        },
+        {
+          label: 'Ley de Snell (refracción de la luz al entrar al agua)',
+          latex: 'n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2 \\qquad (n_{\\text{agua}} \\approx 1.333)',
+        },
+      ],
+      keyPhenomena: [
+        {
+          title: 'Cráter de impacto y rebote central',
+          detail:
+            'Al caer una gota grande se abre primero una cavidad rodeada por un borde elevado; al cerrarse, el agua rebota hacia arriba en el centro generando una segunda tanda de ondas más finas.',
+        },
+        {
+          title: 'Interferencia en modo Lluvia',
+          detail:
+            'Cuando caen varias gotas a la vez, las crestas y valles se suman linealmente (principio de superposición), creando brillos complejos donde coinciden múltiples frentes.',
+        },
+        {
+          title: 'Reflexión en los bordes',
+          detail:
+            'Al cambiar los bordes de "Absorber" a "Reflejar", la superficie se comporta como un recipiente cerrado y las ondas rebotan invirtiendo su dirección.',
+        },
+      ],
+      historicalNote:
+        'Arthur Mason Worthington fue el primero en fotografiar en detalle el impacto de gotas de agua en 1876 usando chispas eléctricas de microsegundos, revelando la corona simétrica y el chorro central que hoy lleva su nombre.',
     },
   },
 ]

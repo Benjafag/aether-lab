@@ -9,6 +9,7 @@ import { DoublePendulumSim } from './simulations/DoublePendulumSim'
 import { DoubleSlitSim } from './simulations/DoubleSlitSim'
 import { ElectromagnetismSim } from './simulations/ElectromagnetismSim'
 import { LorenzSim } from './simulations/LorenzSim'
+import { WaterDropSim } from './simulations/WaterDropSim'
 
 const IDLE_TIMEOUT_MS = 3000
 const WORLD_SCALE = 2
@@ -16,7 +17,7 @@ const MIN_ZOOM = 1 / WORLD_SCALE // 0.5 -> fits the entire 200vw x 200vh plane f
 const MAX_ZOOM = 2.5
 
 function getDefaultZoom(id: SimulationId): number {
-  return id === 'navier-stokes' ? MIN_ZOOM : 1
+  return id === 'navier-stokes' || id === 'water' ? MIN_ZOOM : 1
 }
 
 function clampPan(x: number, y: number, zoom: number): { x: number; y: number } {
@@ -292,6 +293,7 @@ export default function App() {
           <ElectromagnetismSim showControls={showControls} />
         )}
         {activeSim === 'lorenz' && <LorenzSim showControls={showControls} />}
+        {activeSim === 'water' && <WaterDropSim showControls={showControls} />}
       </main>
 
       <PhysicsCard
